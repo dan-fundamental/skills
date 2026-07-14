@@ -24,7 +24,8 @@ under the session scratchpad. All intermediates go in WORK.
 - Write WORK/meta.json in the payload `pr` shape (see
   `SKILL_DIR/references/payload-schema.md`): `id` is `owner/repo#N`,
   `base` the base branch, `head_sha` from headRefOid.
-- `git fetch origin pull/N/head` then
+- `git fetch origin <base>` FIRST — a stale local base silently drags other
+  merged PRs' work into the diff. Then `git fetch origin pull/N/head` and
   `git worktree add --detach WORK/head FETCH_HEAD` — subagents read full files
   there, never from the user's checkout.
 - Diff: `git diff --no-color -M $(git merge-base origin/<base> FETCH_HEAD) FETCH_HEAD > WORK/pr.diff`.
@@ -32,6 +33,11 @@ under the session scratchpad. All intermediates go in WORK.
 ## 2. Parse
 
 `python3 SKILL_DIR/scripts/build_review.py parse --diff WORK/pr.diff --out WORK/parsed.json`
+
+Sanity check before spending any agent tokens: sum the parsed files'
+additions/deletions and compare with `gh pr view`'s additions/deletions. A
+mismatch means the diff is wrong (stale base is the usual cause) — stop and
+fix the fetch, do not proceed.
 
 ## 3. Triage, cluster, and order (do this yourself — do not delegate)
 
