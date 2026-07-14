@@ -17,18 +17,26 @@ under the session scratchpad. All intermediates go in WORK.
 
 ## 1. Fetch
 
-- Argument forms: a bare number or GitHub PR URL → use `gh` in the current
-  repo (`gh pr view N --json number,title,author,url,baseRefName,headRefOid,additions,deletions`).
-  A ref-range like `main...feature` → local refs, synthesise the same metadata
-  from `git log`/`git diff --shortstat` (id: `<repo>#<range>`).
-- Write WORK/meta.json in the payload `pr` shape (see
+- Argument forms: a GitHub PR URL → owner/repo and N from the URL (strip any
+  trailing `/changes`, `/files`, `/commits`). A bare number → N plus
+  owner/repo from `gh repo view --json nameWithOwner` in the current repo.
+  A ref-range like `main...feature` → local flow below.
+- Metadata: `gh pr view <url-or-N> --json number,title,author,url,baseRefName,headRefOid,additions,deletions`.
+  Write WORK/meta.json in the payload `pr` shape (see
   `SKILL_DIR/references/payload-schema.md`): `id` is `owner/repo#N`,
   `base` the base branch, `head_sha` from headRefOid.
-- `git fetch origin <base>` FIRST — a stale local base silently drags other
-  merged PRs' work into the diff. Then `git fetch origin pull/N/head` and
-  `git worktree add --detach WORK/head FETCH_HEAD` — subagents read full files
-  there, never from the user's checkout.
-- Diff: `git diff --no-color -M $(git merge-base origin/<base> FETCH_HEAD) FETCH_HEAD > WORK/pr.diff`.
+- Work in a fresh disposable clone, NEVER the user's checkout — a stale local
+  base silently drags other merged PRs' work into the diff, and the user's
+  repo state must stay untouched:
+  `gh repo clone <owner>/<repo> WORK/head -- --filter=blob:none`
+  (blobless partial clone: full history for merge-base, blobs fetched on
+  demand), then in WORK/head:
+  `git fetch origin pull/N/head && git checkout --detach FETCH_HEAD`.
+- Diff: `git -C WORK/head diff --no-color -M $(git -C WORK/head merge-base origin/<base> FETCH_HEAD) FETCH_HEAD > WORK/pr.diff`.
+- Ref-range form only: refs may exist nowhere but the user's repo, so clone
+  locally instead: `git clone --no-hardlinks <user-repo-path> WORK/head`,
+  check out the head ref, and diff `base...head` there. Synthesise metadata
+  from `git log`/`git diff --shortstat` (id: `<repo>#<range>`).
 
 ## 2. Parse
 
@@ -93,7 +101,8 @@ the diff content.
 
 ## 7. Cleanup (always, even after failures)
 
-`git worktree remove --force WORK/head; git worktree prune`
+`rm -rf WORK/head` — it is a disposable clone; nothing in the user's
+checkout was touched.
 
 ## 8. Report
 
