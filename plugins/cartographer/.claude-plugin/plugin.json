@@ -1,0 +1,9 @@
+{
+  "name": "cartographer",
+  "description": "Turn a large PR into a guided review walkthrough: triage tiers, a reading order through logical clusters, range-anchored summaries, and adversarially verified findings, rendered as one self-contained local HTML page. Includes the /token-incinerator alias.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Dan Vaughan",
+    "email": "dan@fundamental.tech"
+  }
+}
