@@ -1,0 +1,67 @@
+diff --git a/src/api/pricing.py b/src/api/pricing.py
+index 1111111..2222222 100644
+--- a/src/api/pricing.py
++++ b/src/api/pricing.py
+@@ -10,7 +10,9 @@ def quote(sku):
+ def price(sku, qty):
+-    return BASE[sku] * qty
++    if qty <= 0:
++        raise ValueError("qty must be positive")
++    return BASE[sku] * qty * discount(qty)
+
+
+ def tax(amount):
+@@ -40,4 +42,5 @@ def total(sku, qty):
+     p = price(sku, qty)
+     t = tax(p)
++    audit(sku, qty, p)
+     return p + t
+diff --git a/src/util/discounts.py b/src/util/rebates.py
+similarity index 87%
+rename from src/util/discounts.py
+rename to src/util/rebates.py
+index 3333333..4444444 100644
+--- a/src/util/discounts.py
++++ b/src/util/rebates.py
+@@ -1,3 +1,3 @@
+-def discount(qty):
++def rebate(qty):
+     return 0.98 if qty > 10 else 1.0
+
+diff --git a/docs/logo.png b/docs/logo.png
+new file mode 100644
+index 0000000..5555555
+Binary files /dev/null and b/docs/logo.png differ
+diff --git a/src/api/audit.py b/src/api/audit.py
+new file mode 100644
+index 0000000..6666666
+--- /dev/null
++++ b/src/api/audit.py
+@@ -0,0 +1,4 @@
++import logging
++
++def audit(sku, qty, price):
++    logging.info("sold %s x%d @ %s", sku, qty, price)
+diff --git a/src/legacy/v1.py b/src/legacy/v1.py
+deleted file mode 100644
+index 7777777..0000000
+--- a/src/legacy/v1.py
++++ /dev/null
+@@ -1,3 +0,0 @@
+-def old_price(sku):
+-    return 1
+-
+diff --git a/scripts/run.sh b/scripts/run.sh
+old mode 100644
+new mode 100755
+diff --git a/package-lock.json b/package-lock.json
+index 8888888..9999999 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,5 +1,5 @@
+ {
+   "name": "shop",
+-  "version": "1.0.0",
++  "version": "1.1.0",
+   "lockfileVersion": 3,
+   "packages": {
